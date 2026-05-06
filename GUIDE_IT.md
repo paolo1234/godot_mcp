@@ -36,7 +36,7 @@ Prima di iniziare, assicurati di avere installato:
 ### Clona e compila il server MCP
 
 ```bash
-git clone https://github.com/tugcantopaloglu/godot-mcp.git
+git clone https://github.com/paolo1234/godot_mcp.git
 cd godot-mcp
 npm install
 npm run build
