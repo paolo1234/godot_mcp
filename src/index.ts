@@ -75,6 +75,7 @@ interface GodotServerConfig {
   debugMode?: boolean;
   godotDebugMode?: boolean;
   strictPathValidation?: boolean; // New option to control path validation behavior
+  persistInteractionServer?: boolean; // Keep interaction script in project after exit
 }
 
 /**
@@ -99,6 +100,7 @@ class GodotServer {
   private interactionScriptPath: string;
   private validatedPaths: Map<string, boolean> = new Map();
   private strictPathValidation: boolean = false;
+  private persistInteractionServer: boolean = true; // Default to true for stability
   private gameConnection: GameConnection = {
     socket: null,
     connected: false,
@@ -138,6 +140,10 @@ class GodotServer {
           console.warn(`[SERVER] Invalid custom Godot path provided: ${this.godotPath}`);
           this.godotPath = null; // Reset to trigger auto-detection later
         }
+      }
+
+      if (config.persistInteractionServer !== undefined) {
+        this.persistInteractionServer = config.persistInteractionServer;
       }
     }
 
@@ -354,9 +360,13 @@ class GodotServer {
     const projectFile = join(projectPath, 'project.godot');
     const destScript = join(projectPath, 'mcp_interaction_server.gd');
 
-    // Copy the interaction script into the project
-    copyFileSync(this.interactionScriptPath, destScript);
-    this.logDebug(`Copied interaction server script to ${destScript}`);
+    // Copy the interaction script into the project if missing or in non-persistent mode
+    if (!existsSync(destScript)) {
+      copyFileSync(this.interactionScriptPath, destScript);
+      this.logDebug(`Copied interaction server script to ${destScript}`);
+    } else {
+      this.logDebug('Interaction server script already present');
+    }
 
     // Add autoload entry to project.godot
     let content = readFileSync(projectFile, 'utf8');
@@ -385,6 +395,11 @@ class GodotServer {
    * Remove the interaction server script and autoload from the project
    */
   private removeInteractionServer(projectPath: string): void {
+    if (this.persistInteractionServer) {
+      this.logDebug('Skipping removal of interaction server (persistence enabled)');
+      return;
+    }
+
     const projectFile = join(projectPath, 'project.godot');
     const destScript = join(projectPath, 'mcp_interaction_server.gd');
 
